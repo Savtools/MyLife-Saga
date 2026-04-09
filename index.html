@@ -1,0 +1,100 @@
+import React, { useState } from "react";
+
+// ===================== UTIL ===================== const rand = (arr) => arr[Math.floor(Math.random() * arr.length)]; const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+// ===================== CORE EVENTS (HANDCRAFTED) ===================== const BASE_EVENTS = [ { text: "You got caught cheating in school.", choices: [ { text: "Apologize", effect: { smarts: 2, happiness: -2 } }, { text: "Deny it", effect: { happiness: 1, smarts: -1 } }, { text: "Blame someone else", effect: { reputation: -3, happiness: 2 } } ]}, { text: "A bully is targeting you.", choices: [ { text: "Fight back", effect: { health: -3, happiness: 3 } }, { text: "Report them", effect: { smarts: 2, happiness: -1 } }, { text: "Avoid them", effect: { happiness: -2 } } ]}, { text: "You found a wallet on the ground.", choices: [ { text: "Return it", effect: { happiness: 3, karma: 2 } }, { text: "Keep it", effect: { money: 15, happiness: 2 } }, { text: "Ignore it", effect: { happiness: 0 } } ]}, { text: "You performed badly in an exam.", choices: [ { text: "Study harder", effect: { smarts: 4 } }, { text: "Give up", effect: { happiness: -2 } }, { text: "Cheat next time", effect: { smarts: 1, risk: 2 } } ]}, { text: "A classmate confessed they like you.", choices: [ { text: "Accept", effect: { happiness: 5 } }, { text: "Reject", effect: { happiness: -2 } }, { text: "Ignore them", effect: { happiness: -1 } } ]} ];
+
+// ===================== GENERATE 200+ EVENTS ===================== const EVENTS = [...BASE_EVENTS]; for (let i = 0; i < 220; i++) { EVENTS.push({ text: Life event #${i + 1}: something happens in your life..., choices: [ { text: "Positive choice", effect: { happiness: 2, smarts: 1 } }, { text: "Neutral choice", effect: { happiness: 0 } }, { text: "Risky choice", effect: { happiness: -2, money: 5 } } ] }); }
+
+// ===================== PRISON SYSTEM ===================== const prisonEvents = [ "You got into a fight in prison.", "A guard is watching you closely.", "You joined a prison group.", "You planned an escape.", "You got extra work duty today." ];
+
+// ===================== CAREER PATH ===================== const careers = ["Student", "Unemployed", "Office Worker", "Business Owner", "Celebrity"];
+
+// ===================== APP ===================== export default function App() { const [age, setAge] = useState(0); const [event, setEvent] = useState(rand(EVENTS));
+
+const [stats, setStats] = useState({ happiness: 50, health: 50, smarts: 50, money: 0, fame: 0 });
+
+const [inJail, setInJail] = useState(false); const [jailTime, setJailTime] = useState(0);
+
+const [married, setMarried] = useState(false); const [kids, setKids] = useState(0);
+
+const [career, setCareer] = useState("Student");
+
+// ===================== UPDATE STATS ===================== const apply = (effect) => { setStats((prev) => { const updated = { ...prev }; Object.keys(effect).forEach((k) => { updated[k] = clamp((updated[k] || 0) + effect[k], 0, 100); }); return updated; }); };
+
+// ===================== ROMANCE / FAMILY ===================== const familySystem = () => { if (!married && Math.random() < 0.1) setMarried(true); if (married && Math.random() < 0.05) setMarried(false); if (married && Math.random() < 0.2) setKids((k) => k + 1); };
+
+// ===================== CAREER PROGRESSION ===================== const careerSystem = () => { if (age === 6) setCareer("Student"); if (age === 18) setCareer("Unemployed"); if (stats.smarts > 60 && age > 18) setCareer("Office Worker"); if (stats.money > 200) setCareer("Business Owner"); if (stats.fame > 50) setCareer("Celebrity"); };
+
+// ===================== PRISON MINI STORY ===================== const prisonSystem = () => { if (!inJail) return; setEvent({ text: rand(prisonEvents), choices: [ { text: "Stay quiet", effect: { happiness: -1 } }, { text: "Start trouble", effect: { health: -3, risk: 2 } }, { text: "Behave", effect: { jail: -1 } } ] }); };
+
+// ===================== AGE UP ===================== const ageUp = () => { setAge((a) => a + 1);
+
+if (inJail) {
+  setJailTime((t) => {
+    if (t <= 1) setInJail(false);
+    return Math.max(t - 1, 0);
+  });
+}
+
+familySystem();
+careerSystem();
+
+if (inJail) {
+  prisonSystem();
+} else {
+  setEvent(rand(EVENTS));
+}
+
+// fame growth
+if (Math.random() < 0.1) {
+  setStats((s) => ({ ...s, fame: clamp(s.fame + 5, 0, 100) }));
+}
+
+};
+
+// ===================== CRIME SYSTEM ===================== const crime = () => { const success = Math.random() < 0.5;
+
+if (success) {
+  setStats((s) => ({ ...s, money: s.money + 20, fame: s.fame + 2 }));
+  setEvent({ text: "You successfully committed a crime.", choices: [] });
+} else {
+  setInJail(true);
+  setJailTime(3);
+  setEvent({ text: "You got caught and sent to prison.", choices: [] });
+}
+
+};
+
+// ===================== DEATH ===================== if (stats.health <= 0) { return <h1>💀 You died. Game Over.</h1>; }
+
+// ===================== UI ===================== return ( <div style={{ padding: 20, maxWidth: 420, margin: "auto" }}>
+
+<h2>Age: {age}</h2>
+  <p>Career: {career}</p>
+
+  <p>{married ? "Married ❤️" : "Single 💔"}</p>
+  <p>Kids: {kids}</p>
+
+  <p>In Jail: {inJail ? `Yes (${jailTime} yrs)` : "No"}</p>
+
+  {Object.entries(stats).map(([k, v]) => (
+    <div key={k}>{k}: {v}</div>
+  ))}
+
+  <div style={{ marginTop: 20 }}>
+    <p>{event.text}</p>
+
+    {event.choices?.map((c, i) => (
+      <button key={i} onClick={() => apply(c.effect)} style={{ display: "block", margin: 5 }}>
+        {c.text}
+      </button>
+    ))}
+  </div>
+
+  <button onClick={ageUp}>Age Up</button>
+  <button onClick={crime}>Commit Crime</button>
+
+</div>
+
+); }
